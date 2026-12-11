@@ -127,3 +127,24 @@ class TestGameOver(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRobustness(unittest.TestCase):
+    def test_set_rows_failure_leaves_board_unchanged(self):
+        board = EnglishBoard(7)
+        before = board.to_rows()
+        bad = ["XXPPPXX", "XXPPPXX", "EEEEEEE", "PPPEPPP", "PPPPPPP", "XXPPPXX", "XXPPZXX"]
+        with self.assertRaises(ValueError):
+            board.set_rows(bad)
+        self.assertEqual(board.to_rows(), before)
+
+    def test_randomize_failure_restores_board(self):
+        board = EnglishBoard(5)
+        board.cells = [[INVALID if c == INVALID else EMPTY for c in row] for row in board.cells]
+        board.cells[2][2] = PEG  # one peg: every shuffle is a finished game
+        before = board.to_rows()
+        self.assertFalse(board.randomize(max_tries=5))
+        self.assertEqual(board.to_rows(), before)
+
+    def test_randomize_success_returns_true(self):
+        self.assertTrue(EnglishBoard(7).randomize())

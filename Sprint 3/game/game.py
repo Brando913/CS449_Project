@@ -52,7 +52,8 @@ class ManualGame(Game):
     def randomize(self):
         if self.is_over():
             raise ValueError("Cannot randomize a finished game")
-        self.board.randomize(self.rng)
+        if not self.board.randomize(self.rng):
+            raise ValueError("No playable arrangement found; board left unchanged")
         self.recording.add_randomize(self.board.to_rows())
 
 

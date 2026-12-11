@@ -218,7 +218,11 @@ class SolitaireGUI:
         if self.game.is_over():
             self.show_message("The game is over. Press NEW GAME to play again.", ERROR)
             return
-        self.game.randomize()
+        try:
+            self.game.randomize()
+        except ValueError as err:
+            self.show_message(str(err), ERROR)
+            return
         self.selected = None
         self.show_message("Board randomized!")
         self.update_state()
@@ -259,8 +263,12 @@ class SolitaireGUI:
                 or not self.game.recording.events):
             return None
         os.makedirs(RECORDINGS_DIR, exist_ok=True)
-        name = datetime.now().strftime("game_%Y%m%d_%H%M%S.txt")
-        path = os.path.join(RECORDINGS_DIR, name)
+        stamp = datetime.now().strftime("game_%Y%m%d_%H%M%S")
+        path = os.path.join(RECORDINGS_DIR, stamp + ".txt")
+        n = 1
+        while os.path.exists(path):  # never overwrite a recording saved in the same second
+            n += 1
+            path = os.path.join(RECORDINGS_DIR, f"{stamp}_{n}.txt")
         self.game.recording.save(path)
         self.saved = True
         return path
@@ -432,7 +440,15 @@ class SolitaireGUI:
             self.root.after(ANIM_MS, self.step_jump)
             return
         self.animation = None
-        self.game.make_move(frm, to)
+        try:
+            self.game.make_move(frm, to)
+        except ValueError as err:
+            self.replay_events = None
+            self.stop_autoplay()
+            self.show_message(f"Replay stopped: corrupt recording ({err})", ERROR)
+            self.update_state()
+            self.draw()
+            return
         self.selected = None
         replaying = self.replay_events is not None
         if self.board.is_game_over():

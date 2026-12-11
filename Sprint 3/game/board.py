@@ -84,17 +84,22 @@ class Board:
     def randomize(self, rng=None, max_tries=100):
         """Shuffle which playable cells hold pegs (peg count is preserved).
 
-        Re-shuffles so the result is not already a finished game, when that is possible.
+        Re-shuffles so the result is not already a finished game. Returns True on success;
+        if no playable shuffle is found in max_tries, the board is restored and False returned.
         """
         rng = rng or random.Random()
         positions = self.playable_positions()
-        states = [self.cells[r][c] for r, c in positions]
+        original = [self.cells[r][c] for r, c in positions]
+        states = list(original)
         for _ in range(max_tries):
             rng.shuffle(states)
             for (r, c), state in zip(positions, states):
                 self.cells[r][c] = state
             if not self.is_game_over():
-                return
+                return True
+        for (r, c), state in zip(positions, original):
+            self.cells[r][c] = state
+        return False
 
     def to_rows(self):
         """Serialise the board as one string per row: P = peg, E = empty, X = not on board."""
@@ -105,11 +110,13 @@ class Board:
         decode = {"P": PEG, "E": EMPTY, "X": INVALID}
         if len(rows) != self.size or any(len(row) != self.size for row in rows):
             raise ValueError("Saved board does not match the board size")
+        new_cells = []
         for r, row in enumerate(rows):
             for c, ch in enumerate(row):
                 if ch not in decode or (decode[ch] == INVALID) != (self.cells[r][c] == INVALID):
                     raise ValueError("Saved board does not match the board shape")
-                self.cells[r][c] = decode[ch]
+            new_cells.append([decode[ch] for ch in row])
+        self.cells = new_cells  # only replaced once every cell has been validated
 
 
 class EnglishBoard(Board):
